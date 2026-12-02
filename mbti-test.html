@@ -5,102 +5,228 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="description" content="MBTI 职业性格测试共 93 题，每页 5 题，基于四个维度计算人格类型。">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#f6f5fb">
     <meta name="keywords" content="MBTI,MBTI测试,职业性格测试,人格测试">
-    <title>MBTI 职业性格测试 - 93 题</title>
+    <title>MBTI 职业性格测试 · 93 题</title>
     <link rel="shortcut icon" href="./static/img/favicon.ico">
-    <link rel="stylesheet" href="./static/css/bootstrap.min.css">
     <script src="./static/js/common/scoring.js"></script>
     <script src="./static/js/pages/mbti-test.js"></script>
     <style>
         :root{
-            --pg-bg:#f5f7fa; --pg-card:#ffffff; --pg-line:#e3e8ef; --pg-txt:#1f2937;
-            --pg-dim:#6b7280; --pg-main:#2563eb; --pg-on:#eff6ff;
+            --primary:#6d5efc;
+            --primary-dark:#5a4be0;
+            --primary-soft:#f1eeff;
+            --primary-line:rgba(109,94,252,.35);
+            --ink:#1f1b2e;
+            --muted:#7a7690;
+            --line:#e8e6f2;
+            --card:#ffffff;
+            --radius:18px;
+            --bar-h:76px;
         }
-        *{box-sizing:border-box}
+        *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
         html,body{height:auto}
         body{
-            background:var(--pg-bg); color:var(--pg-txt);
-            font-family:"Microsoft YaHei UI","PingFang SC","Segoe UI",system-ui,sans-serif;
-            margin:0; padding:0 0 40px;
+            margin:0;
+            font-family:"PingFang SC","Microsoft YaHei UI","Segoe UI",system-ui,-apple-system,sans-serif;
+            color:var(--ink);
+            background:
+                radial-gradient(1100px 520px at 12% -8%, #efeaff 0%, rgba(239,234,255,0) 62%),
+                radial-gradient(900px 480px at 100% 0%, #e8f0ff 0%, rgba(232,240,255,0) 58%),
+                linear-gradient(168deg, #faf9fd 0%, #f2f1f9 48%, #f6f2fb 100%);
+            background-attachment:fixed;
+            min-height:100vh;
+            padding-bottom:calc(var(--bar-h) + 66px);
         }
-        .pg-navbar{
-            background:#fff; border-bottom:1px solid var(--pg-line);
-            padding:14px 20px; margin-bottom:22px;
-            display:flex; align-items:center; justify-content:space-between;
+
+        /* ---------- 顶部 ---------- */
+        .top{
+            position:sticky; top:0; z-index:60;
+            backdrop-filter:saturate(180%) blur(14px);
+            -webkit-backdrop-filter:saturate(180%) blur(14px);
+            background:rgba(250,249,253,.78);
+            border-bottom:1px solid rgba(232,230,242,.9);
         }
-        .pg-navbar .brand{font-weight:700; font-size:17px; color:var(--pg-main); text-decoration:none}
-        .pg-navbar .links a{color:var(--pg-dim); text-decoration:none; font-size:14px; margin-left:18px}
-        .pg-navbar .links a:hover{color:var(--pg-main)}
+        .top-inner{
+            max-width:880px; margin:0 auto; padding:14px 20px 12px;
+            display:flex; align-items:center; justify-content:space-between; gap:14px;
+        }
+        .brand{
+            display:flex; align-items:center; gap:9px;
+            font-size:17px; font-weight:800; letter-spacing:.3px;
+            color:var(--ink); text-decoration:none;
+        }
+        .brand-mark{
+            width:26px; height:26px; border-radius:9px;
+            background:linear-gradient(140deg,#8b7bff,#6d5efc 55%,#4f7cff);
+            box-shadow:0 4px 12px rgba(109,94,252,.35);
+            display:inline-flex; align-items:center; justify-content:center;
+            color:#fff; font-size:12.5px; font-weight:800;
+        }
+        .top-link{
+            font-size:13.5px; color:var(--muted); text-decoration:none;
+            padding:7px 12px; border-radius:10px; transition:.18s;
+            border:1px solid transparent;
+        }
+        .top-link:hover{color:var(--primary); background:var(--primary-soft); border-color:var(--primary-line)}
 
-        #mbtiquestion{max-width:820px; margin:0 auto; padding:0 16px}
+        /* ---------- 进度 ---------- */
+        #mbtiquestion{max-width:880px; margin:0 auto; padding:22px 20px 0}
+        .pg-head{
+            position:sticky; top:58px; z-index:50;
+            padding:10px 0 14px;
+            background:linear-gradient(180deg, rgba(250,249,253,.96) 62%, rgba(250,249,253,0) 100%);
+        }
+        .pg-meta{
+            display:flex; align-items:baseline; justify-content:space-between;
+            font-size:13px; color:var(--muted); margin-bottom:9px;
+        }
+        .pg-range{font-weight:700; color:var(--ink); font-size:14.5px; letter-spacing:.2px}
+        .pg-range em{font-style:normal; color:var(--muted); font-weight:500; font-size:12.5px; margin-left:2px}
+        .pg-count{font-variant-numeric:tabular-nums}
+        .pg-bar{
+            height:8px; border-radius:99px; overflow:hidden;
+            background:rgba(109,94,252,.12);
+            box-shadow:inset 0 1px 2px rgba(31,27,46,.06);
+        }
+        .pg-bar > i{
+            display:block; height:100%; width:0; border-radius:99px;
+            background:linear-gradient(90deg,#9a8bff,#6d5efc 60%,#4f7cff);
+            box-shadow:0 0 10px rgba(109,94,252,.45);
+            transition:width .35s cubic-bezier(.4,0,.2,1);
+        }
 
-        .pg-head{margin-bottom:18px}
-        .pg-meta{display:flex; justify-content:space-between; font-size:13px; color:var(--pg-dim); margin-bottom:8px}
-        .pg-bar{height:6px; background:#e5e9f0; border-radius:99px; overflow:hidden}
-        .pg-bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,#60a5fa,#2563eb); transition:width .25s ease}
-
-        .pg-list{display:flex; flex-direction:column; gap:14px}
-        .pg-q{background:var(--pg-card); border:1px solid var(--pg-line); border-radius:14px; padding:18px 18px 14px; box-shadow:0 1px 2px rgba(16,24,40,.04)}
-        .pg-q-title{font-size:15.5px; line-height:1.6; margin-bottom:12px; display:flex; gap:10px; align-items:flex-start}
+        /* ---------- 卡片 ---------- */
+        .pg-list{display:flex; flex-direction:column; gap:16px; margin-top:4px}
+        .pg-q{
+            background:var(--card);
+            border:1px solid var(--line);
+            border-radius:var(--radius);
+            padding:20px 20px 16px;
+            box-shadow:0 6px 22px rgba(76,63,120,.06), 0 1px 2px rgba(76,63,120,.04);
+        }
+        .pg-q-title{
+            display:flex; gap:11px; align-items:flex-start;
+            font-size:16px; line-height:1.62; font-weight:600;
+            margin-bottom:14px; color:var(--ink);
+        }
         .pg-num{
-            flex:0 0 auto; min-width:24px; height:24px; border-radius:8px;
-            background:#eef2ff; color:var(--pg-main); font-size:12.5px; font-weight:700;
-            display:inline-flex; align-items:center; justify-content:center; padding:0 6px;
+            flex:0 0 auto; min-width:26px; height:26px; padding:0 7px;
+            border-radius:9px; font-size:12.5px; font-weight:800;
+            color:var(--primary); background:var(--primary-soft);
+            display:inline-flex; align-items:center; justify-content:center;
+            margin-top:1px;
         }
-        .pg-opts{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+
+        /* ---------- 大按钮选项 ---------- */
+        .pg-opts{display:grid; grid-template-columns:1fr 1fr; gap:12px}
         .pg-opt{
-            display:flex; align-items:center; gap:10px; cursor:pointer;
-            border:1px solid var(--pg-line); border-radius:11px; padding:12px 14px;
-            background:#fbfcfe; transition:.15s; font-size:14.5px; line-height:1.5;
+            position:relative; display:flex; align-items:center; gap:10px;
+            min-height:60px; padding:15px 40px 15px 16px;
+            border:1.5px solid #e6e4f0; border-radius:14px;
+            background:#fcfcfe;
+            cursor:pointer; user-select:none;
+            font-size:15px; line-height:1.5; color:#3a3550;
+            transition:border-color .18s, background .18s, box-shadow .18s, transform .12s;
         }
-        .pg-opt:hover{border-color:#bfd3f7; background:#f7faff}
-        .pg-opt--on{border-color:var(--pg-main); background:var(--pg-on); box-shadow:inset 0 0 0 1px var(--pg-main)}
-        .pg-opt input{position:absolute; opacity:0; width:0; height:0}
-        .pg-dot{
-            flex:0 0 auto; width:17px; height:17px; border-radius:50%;
-            border:2px solid #c3ccd9; background:#fff; position:relative; transition:.15s;
+        .pg-opt:hover{
+            border-color:var(--primary-line);
+            background:#faf9ff;
+            transform:translateY(-1px);
+            box-shadow:0 4px 14px rgba(109,94,252,.10);
         }
-        .pg-opt--on .pg-dot{border-color:var(--pg-main)}
-        .pg-opt--on .pg-dot::after{
-            content:""; position:absolute; inset:3px; border-radius:50%; background:var(--pg-main);
+        .pg-opt:active{transform:translateY(0) scale(.995)}
+        .pg-opt--on{
+            border-color:var(--primary);
+            background:var(--primary-soft);
+            box-shadow:0 0 0 3px rgba(109,94,252,.12);
         }
+        .pg-opt--on .pg-text{color:#4a3fd0; font-weight:600}
+        .pg-opt--on::after{
+            content:"✓"; position:absolute; right:14px; top:50%; transform:translateY(-50%);
+            width:22px; height:22px; border-radius:50%;
+            background:var(--primary); color:#fff;
+            font-size:13px; font-weight:800; line-height:22px; text-align:center;
+            box-shadow:0 2px 6px rgba(109,94,252,.45);
+        }
+        .pg-opt input{position:absolute; opacity:0; width:0; height:0; pointer-events:none}
+        .pg-dot{display:none}
         .pg-text{flex:1}
 
-        .pg-nav{display:flex; gap:12px; margin-top:22px}
-        .pg-btn{
-            flex:1; padding:13px 16px; border-radius:12px; border:1px solid var(--pg-line);
-            background:#fff; color:var(--pg-txt); font-size:15px; cursor:pointer;
-            font-family:inherit; transition:.15s;
+        /* ---------- 底部固定条 ---------- */
+        .pg-nav{
+            position:fixed; left:0; right:0; bottom:0; z-index:70;
+            display:flex; flex-wrap:wrap; gap:12px; align-items:center;
+            padding:11px max(16px, calc((100vw - 880px) / 2 + 20px)) calc(11px + env(safe-area-inset-bottom));
+            background:rgba(255,255,255,.90);
+            backdrop-filter:saturate(180%) blur(16px);
+            -webkit-backdrop-filter:saturate(180%) blur(16px);
+            border-top:1px solid rgba(232,230,242,.95);
+            box-shadow:0 -6px 24px rgba(76,63,120,.07);
         }
-        .pg-btn:hover:not(:disabled){border-color:#bfd3f7}
-        .pg-btn:disabled{opacity:.45; cursor:not-allowed}
-        .pg-btn--main{background:var(--pg-main); border-color:var(--pg-main); color:#fff; font-weight:600}
-        .pg-btn--main:hover:not(:disabled){background:#1d4ed8; border-color:#1d4ed8}
-        .pg-hint{text-align:center; color:#b45309; background:#fffbeb; border:1px solid #fde68a;
-                 border-radius:10px; padding:9px 12px; font-size:13px; margin-top:12px}
+        /* 未答完的提示条固定在按钮上方，不占内容流 */
+        .pg-hint{
+            flex:0 0 100%; margin:0 0 2px; text-align:center; font-size:12.5px;
+            color:#8a6a1f; background:#fffaeb; border:1px solid #fce9b3;
+            border-radius:10px; padding:8px 12px;
+        }
+        .pg-btn{
+            height:52px; padding:0 20px; border-radius:14px; cursor:pointer;
+            font-family:inherit; font-size:16px; font-weight:600;
+            border:1.5px solid #e6e4f0; background:#fff; color:#4a4560;
+            transition:.18s;
+        }
+        .pg-btn:hover:not(:disabled){border-color:var(--primary-line); color:var(--primary); background:#faf9ff}
+        #pg-prev{flex:0 0 auto; min-width:104px}
+        #pg-next{flex:1}
+        .pg-btn--main{
+            border:none; color:#fff;
+            background:linear-gradient(135deg,#7d6dff,#6d5efc 55%,#5a7cff);
+            box-shadow:0 6px 18px rgba(109,94,252,.32);
+        }
+        .pg-btn--main:hover:not(:disabled){
+            background:linear-gradient(135deg,#7263ff,#5f50f0 55%,#4f70f5);
+            box-shadow:0 8px 22px rgba(109,94,252,.4);
+            color:#fff;
+        }
+        .pg-btn:disabled{
+            background:#f1f0f7; color:#b0acbf; border:1.5px solid #eceaf4;
+            box-shadow:none; cursor:not-allowed;
+        }
+        .pg-btn--main:disabled{background:#f1f0f7; color:#b0acbf; box-shadow:none}
 
-        @media (max-width:600px){
-            .pg-opts{grid-template-columns:1fr}
-            .pg-q{padding:14px}
-            .pg-q-title{font-size:15px}
-            .pg-navbar{padding:12px 14px}
-            #mbtiquestion{padding:0 12px}
+        /* ---------- 移动端 ---------- */
+        @media (max-width:640px){
+            :root{--bar-h:72px}
+            .top-inner{padding:12px 14px 10px}
+            .brand{font-size:15.5px}
+            .top-link{font-size:12.5px; padding:6px 9px}
+            #mbtiquestion{padding:16px 13px 0}
+            .pg-head{top:52px}
+            .pg-q{padding:16px 15px 13px; border-radius:16px}
+            .pg-q-title{font-size:15px; margin-bottom:12px}
+            .pg-opts{grid-template-columns:1fr; gap:10px}
+            .pg-opt{min-height:56px; font-size:15px; padding:14px 40px 14px 15px}
+            .pg-btn{height:50px; font-size:15.5px}
+            #pg-prev{min-width:88px; padding:0 14px}
+            .pg-nav{padding-left:13px; padding-right:13px}
         }
     </style>
 </head>
 
 <body>
-    <div class="pg-navbar">
-        <a href="./index.html" class="brand">MBTI</a>
-        <div class="links">
-            <a href="./personality-types.html">十六种人格简介</a>
+    <header class="top">
+        <div class="top-inner">
+            <a href="./index.html" class="brand">
+                <span class="brand-mark">M</span>MBTI 职业性格测试
+            </a>
+            <a href="./personality-types.html" class="top-link">十六型简介</a>
         </div>
-    </div>
+    </header>
 
-    <div id="mbtiquestion">
-        <!-- 题目由 JS 按每页 5 题渲染 -->
-    </div>
+    <!-- 题目与进度由 JS 按每页 5 题渲染；此节点 id 不可改 -->
+    <div id="mbtiquestion"></div>
 </body>
 
 </html>

@@ -43,11 +43,15 @@
             var items = pageItems(currentPage);
             var html = '';
 
-            // 顶部进度
+            // 顶部进度（展示题号区间，进度条按"已答/总题数"推进）
             var percent = Math.round((answeredCount() / questionList.length) * 100);
+            var rangeFrom = start + 1;
+            var rangeTo = start + items.length;
             html += '<div class="pg-head">';
-            html += '<div class="pg-meta"><span>第 ' + (currentPage + 1) + ' / ' + totalPages + ' 页</span>';
-            html += '<span>已答 ' + answeredCount() + ' / ' + questionList.length + ' 题</span></div>';
+            html += '<div class="pg-meta">';
+            html += '<span class="pg-range">第 ' + rangeFrom + '–' + rangeTo + ' 题<em> / 共 ' + questionList.length + ' 题</em></span>';
+            html += '<span class="pg-count">已答 ' + answeredCount() + ' / ' + questionList.length + '</span>';
+            html += '</div>';
             html += '<div class="pg-bar"><i style="width:' + percent + '%"></i></div>';
             html += '</div>';
 
@@ -84,17 +88,17 @@
             }
             html += '</div>';
 
-            // 底部导航
+            // 底部导航（固定条；未答完时提示条也进这条固定栏，避免页面留白）
             var isLast = currentPage === totalPages - 1;
             var canNext = isPageComplete(currentPage);
+
             html += '<div class="pg-nav">';
+            if (!canNext) {
+                html += '<div class="pg-hint">本页还有题目未作答，答完才能继续（可随时返回上一页修改）</div>';
+            }
             html += '<button type="button" class="pg-btn" id="pg-prev"' + (currentPage === 0 ? ' disabled' : '') + '>上一页</button>';
             html += '<button type="button" class="pg-btn pg-btn--main" id="pg-next"' + (canNext ? '' : ' disabled') + '>' + (isLast ? '查看结果' : '下一页') + '</button>';
             html += '</div>';
-
-            if (!canNext) {
-                html += '<div class="pg-hint">本页还有题目未作答，答完才能继续（可以随时返回上一页修改）</div>';
-            }
 
             questionContainer.innerHTML = html;
 
@@ -120,8 +124,8 @@
                     var percent = Math.round((answeredCount() / questionList.length) * 100);
                     var bar = questionContainer.querySelector('.pg-bar > i');
                     if (bar) { bar.style.width = percent + '%'; }
-                    var meta = questionContainer.querySelectorAll('.pg-meta span')[1];
-                    if (meta) { meta.textContent = '已答 ' + answeredCount() + ' / ' + questionList.length + ' 题'; }
+                    var meta = questionContainer.querySelector('.pg-count');
+                    if (meta) { meta.textContent = '已答 ' + answeredCount() + ' / ' + questionList.length; }
 
                     var nextBtn = document.getElementById('pg-next');
                     if (nextBtn) { nextBtn.disabled = !isPageComplete(currentPage); }
