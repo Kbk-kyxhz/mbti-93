@@ -1,133 +1,197 @@
 (function () {
-    function initMBTIPage() {
-        // 按作答顺序收集每一题的维度字母，供最终评分使用。
-        var answers = [];
-        var questionContainer = document.getElementById('mbtiquestion');
+    // 每页题目数
+    var PER_PAGE = 5;
 
+    function initMBTIPage() {
+        var questionContainer = document.getElementById('mbtiquestion');
         if (!questionContainer) {
             return;
         }
 
-        function createQuestionMarkup(item, index) {
-            // 每次只显示一道题，减少长表单带来的阅读和滚动负担。
-            var display = index === 0 ? 'block' : 'none';
-            var questionNumber = index + 1;
-            var choiceAId = 'question-' + questionNumber + '-choice-a';
-            var choiceBId = 'question-' + questionNumber + '-choice-b';
+        // 用「题号索引 -> 选项字母」保存答案，便于任意回退与修改。
+        var answers = {};
+        var currentPage = 0;
+        var questionList = [];
+        var totalPages = 0;
 
-            return `
-                <form class="ac-custom ac-radio ac-circle" autocomplete="off" style="display: ${display}">
-                    <fieldset>
-                        <legend>${questionNumber}. ${item.question}</legend>
-                        <ul>
-                            <li>
-                                <input id="${choiceAId}" name="answer-${questionNumber}" value="${item.choice_a.value}" type="radio">
-                                <label for="${choiceAId}">
-                                    ${item.choice_a.text}
-                                </label>
-                                <svg viewBox="0 0 100 100"></svg>
-                                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>
-                            </li>
-                            <li>
-                                <input id="${choiceBId}" name="answer-${questionNumber}" value="${item.choice_b.value}" type="radio">
-                                <label for="${choiceBId}">
-                                    ${item.choice_b.text}
-                                </label>
-                                <svg viewBox="0 0 100 100"></svg>
-                                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>
-                            </li>
-                        </ul>
-                    </fieldset>
-                </form>`;
+        function answeredCount() {
+            return Object.keys(answers).length;
         }
 
-        function appendSvgCheckScript() {
-            // 旧项目的单选动画依赖单独脚本，这里在题目渲染完后再动态加载。
-            var script = document.createElement('script');
-            script.src = './static/js/vendor/svgcheckbx.js';
-            document.body.appendChild(script);
+        function pageItems(pageIndex) {
+            var start = pageIndex * PER_PAGE;
+            return questionList.slice(start, start + PER_PAGE);
         }
 
-        // 题库来自静态 JSON，页面本身不写死具体题目内容。
-        fetch('./data/questions.json')
-            .then(function (response) {
-                if (!response.ok) {
-                    throw new Error('Failed to load questions');
+        function pageStart(pageIndex) {
+            return pageIndex * PER_PAGE;
+        }
+
+        function isPageComplete(pageIndex) {
+            var start = pageStart(pageIndex);
+            var items = pageItems(pageIndex);
+            for (var i = 0; i < items.length; i++) {
+                if (!answers[start + i]) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function render() {
+            var start = pageStart(currentPage);
+            var items = pageItems(currentPage);
+            var html = '';
+
+            // 顶部进度
+            var percent = Math.round((answeredCount() / questionList.length) * 100);
+            html += '<div class="pg-head">';
+            html += '<div class="pg-meta"><span>第 ' + (currentPage + 1) + ' / ' + totalPages + ' 页</span>';
+            html += '<span>已答 ' + answeredCount() + ' / ' + questionList.length + ' 题</span></div>';
+            html += '<div class="pg-bar"><i style="width:' + percent + '%"></i></div>';
+            html += '</div>';
+
+            // 本页题目
+            html += '<div class="pg-list">';
+            for (var i = 0; i < items.length; i++) {
+                var index = start + i;
+                var item = items[i];
+                var picked = answers[index];
+                var num = index + 1;
+
+                html += '<div class="pg-q" data-index="' + index + '">';
+                html += '<div class="pg-q-title"><span class="pg-num">' + num + '</span>' + item.question + '</div>';
+                html += '<div class="pg-opts">';
+
+                var opts = [
+                    { key: 'a', value: item.choice_a.value, text: item.choice_a.text },
+                    { key: 'b', value: item.choice_b.value, text: item.choice_b.text }
+                ];
+
+                for (var k = 0; k < opts.length; k++) {
+                    var o = opts[k];
+                    var id = 'q' + index + '-' + o.key;
+                    var checked = picked === o.value ? ' checked' : '';
+                    var selClass = picked === o.value ? ' pg-opt--on' : '';
+                    html += '<label class="pg-opt' + selClass + '" for="' + id + '">';
+                    html += '<input type="radio" id="' + id + '" name="q' + index + '" value="' + o.value + '"' + checked + '>';
+                    html += '<span class="pg-dot"></span>';
+                    html += '<span class="pg-text">' + o.text + '</span>';
+                    html += '</label>';
                 }
 
+                html += '</div></div>';
+            }
+            html += '</div>';
+
+            // 底部导航
+            var isLast = currentPage === totalPages - 1;
+            var canNext = isPageComplete(currentPage);
+            html += '<div class="pg-nav">';
+            html += '<button type="button" class="pg-btn" id="pg-prev"' + (currentPage === 0 ? ' disabled' : '') + '>上一页</button>';
+            html += '<button type="button" class="pg-btn pg-btn--main" id="pg-next"' + (canNext ? '' : ' disabled') + '>' + (isLast ? '查看结果' : '下一页') + '</button>';
+            html += '</div>';
+
+            if (!canNext) {
+                html += '<div class="pg-hint">本页还有题目未作答，答完才能继续（可以随时返回上一页修改）</div>';
+            }
+
+            questionContainer.innerHTML = html;
+
+            // 选项变化：只更新答案，不销毁 DOM，所以随时能改。
+            questionContainer.querySelectorAll('input[type=radio]').forEach(function (input) {
+                input.addEventListener('change', function () {
+                    var qIndex = parseInt(this.name.slice(1), 10);
+                    answers[qIndex] = this.value;
+
+                    // 同组高亮切换
+                    var group = this.closest('.pg-q');
+                    if (group) {
+                        group.querySelectorAll('.pg-opt').forEach(function (lab) {
+                            lab.classList.remove('pg-opt--on');
+                        });
+                        var lab = this.closest('.pg-opt');
+                        if (lab) {
+                            lab.classList.add('pg-opt--on');
+                        }
+                    }
+
+                    // 更新进度与按钮状态（不重绘整页，避免跳动）
+                    var percent = Math.round((answeredCount() / questionList.length) * 100);
+                    var bar = questionContainer.querySelector('.pg-bar > i');
+                    if (bar) { bar.style.width = percent + '%'; }
+                    var meta = questionContainer.querySelectorAll('.pg-meta span')[1];
+                    if (meta) { meta.textContent = '已答 ' + answeredCount() + ' / ' + questionList.length + ' 题'; }
+
+                    var nextBtn = document.getElementById('pg-next');
+                    if (nextBtn) { nextBtn.disabled = !isPageComplete(currentPage); }
+
+                    var hint = questionContainer.querySelector('.pg-hint');
+                    if (hint && isPageComplete(currentPage)) { hint.remove(); }
+                });
+            });
+
+            var prevBtn = document.getElementById('pg-prev');
+            if (prevBtn) {
+                prevBtn.onclick = function () {
+                    if (currentPage > 0) {
+                        currentPage--;
+                        render();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                };
+            }
+
+            var nextBtn = document.getElementById('pg-next');
+            if (nextBtn) {
+                nextBtn.onclick = function () {
+                    if (!isPageComplete(currentPage)) { return; }
+                    if (currentPage < totalPages - 1) {
+                        currentPage++;
+                        render();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    } else {
+                        submit();
+                    }
+                };
+            }
+        }
+
+        function submit() {
+            // 按题号顺序拼出答案序列，交给原有计分函数。
+            var ordered = [];
+            for (var i = 0; i < questionList.length; i++) {
+                if (!answers[i]) {
+                    alert('还有题目未作答，请返回补全。');
+                    return;
+                }
+                ordered.push(answers[i]);
+            }
+
+            try {
+                var page = window.MBTIScoring.calculatePersonalityType(ordered);
+                window.location.href = './personality-detail.html?type=' + page;
+            } catch (error) {
+                alert('评分失败，请刷新页面后重试。');
+            }
+        }
+
+        // 题库来自静态 JSON
+        fetch('./data/questions.json')
+            .then(function (response) {
+                if (!response.ok) { throw new Error('Failed to load questions'); }
                 return response.json();
             })
-            .then(function (questionList) {
-                questionList.forEach(function (item, index) {
-                    questionContainer.insertAdjacentHTML('beforeend', createQuestionMarkup(item, index));
-                });
-
-                appendSvgCheckScript();
-
-                // 整个答题过程复用一个 change 监听器，避免给每个 radio 单独绑事件。
-                questionContainer.addEventListener('change', function (event) {
-                    var target = event.target;
-
-                    if (!(target instanceof HTMLInputElement) || target.type !== 'radio') {
-                        return;
-                    }
-
-                    var answer = target.value;
-                    answers.push(answer);
-
-                    var form = target.closest('form');
-                    var nextForm = form ? form.nextElementSibling : null;
-
-                    // 留出一点动画时间，再移除当前题并显示下一题。
-                    setTimeout(function () {
-                        if (form) {
-                            form.remove();
-                        }
-
-                        if (nextForm) {
-                            nextForm.style.display = 'block';
-                        }
-                    }, 520);
-
-                    if (answers.length === questionList.length) {
-                        try {
-                            // 所有题目答完后，立即计算人格类型并跳转到统一详情页。
-                            var page = window.MBTIScoring.calculatePersonalityType(answers);
-                            window.location.href = './personality-detail.html?type=' + page;
-
-                            // 也可以把结果提交到后端，记录用户答题数据
-                            //$.ajax({
-                            //    type: 'post',
-                            //    url: 'http://localhost:8080/common/Update/SubmitMBTI.ashx',
-                            //    data: {
-                            //        "answers": JSON.stringify(answers),
-                            //        "result": page
-                            //    },
-                            //    async: false,
-                            //    error: function (XMLHttpRequest, textStatus, errorThrown) {
-                            //        alert("Request Failed!");
-                            //    },
-                            //    success: function (data) {
-                            //        if (data == "true") {
-                            //            window.location.href = './personality-detail.html?type=' + page;
-                            //        } else {
-                            //            alert(data)
-                            //        }
-                            //    }
-                            //});
-                        } catch (error) {
-                            alert('评分失败，请刷新页面后重试。');
-                        }
-                    }
-                });
+            .then(function (list) {
+                questionList = list;
+                totalPages = Math.ceil(questionList.length / PER_PAGE);
+                render();
             })
             .catch(function () {
-                // 如果题库请求失败，直接在容器里显示错误提示，避免页面空白。
-                questionContainer.innerHTML = '<p>题库加载失败，请稍后重试。</p>';
+                questionContainer.innerHTML = '<p style="padding:24px">题库加载失败，请刷新页面重试。</p>';
             });
     }
 
-    // mbti-test.js 在 head 中加载，因此必须等 DOM 建好后再寻找题目容器并开始渲染。
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initMBTIPage);
     } else {
