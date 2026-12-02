@@ -1,4 +1,4 @@
-User-agent: *
+﻿User-agent: *
 Allow: /
 
-Sitemap: https://mbti.msktmi.com/sitemap.xml
+Sitemap: https://kbk-kyxhz.github.io/mbti-93/sitemap.xml
